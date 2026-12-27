@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karate Club - Quản lý võ sinh</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f9;color:#182235;font-family:Arial,sans-serif}
+header{background:#101d35;color:white;padding:22px 18px}
+header h1{margin:0;font-size:25px}
+header p{color:#bdc9dc;margin:8px 0 0}
+main{max-width:1050px;margin:auto;padding:18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card,.panel{background:white;border-radius:14px;padding:17px;box-shadow:0 3px 14px #1822350b}
+.stats strong{display:block;font-size:26px;color:#1765d1;margin-top:8px}
+.panel{margin-top:18px}
+h2{font-size:19px;margin:0 0 15px}
+input,select,textarea{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #d8deea;border-radius:9px;font-size:15px;background:white}
+button{border:0;border-radius:9px;padding:12px 16px;background:#1765d1;color:white;font-weight:bold;font-size:15px}
+button.secondary{background:#e9eef7;color:#24344d}
+button.delete{background:#fff0f0;color:#c32d35;padding:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:12px 7px;border-bottom:1px solid #edf0f5}
+th{color:#68758b}
+.small{font-size:13px;color:#738097}
+.tag{background:#e8f1ff;color:#1765d1;padding:5px 8px;border-radius:20px}
+.empty{text-align:center;color:#8792a5;padding:25px}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}table{font-size:12px}th,td{padding:9px 4px}}
+</style>
+</head>
+<body>
+<header>
+<h1>🥋 KARATE CLUB</h1>
+<p>Hệ thống quản lý và theo dõi võ sinh</p>
+</header>
+<main>
+<div class="stats">
+<div class="card">Tổng võ sinh<strong id="total">0</strong></div>
+<div class="card">Nam<strong id="male">0</strong></div>
+<div class="card">Nữ<strong id="female">0</strong></div>
+</div>
+
+<section class="panel">
+<h2>➕ Thêm võ sinh</h2>
+<form id="studentForm">
+<div class="grid">
+<div><label>Họ và tên</label><input id="name" required placeholder="Nhập họ tên"></div>
+<div><label>Ngày sinh</label><input id="birth" type="date"></div>
+<div><label>Giới tính</label><select id="gender"><option>Nam</option><option>Nữ</option><option>Khác</option></select></div>
+<div><label>Cấp đai</label><select id="belt"><option>Trắng</option><option>Vàng</option><option>Cam</option><option>Xanh lá</option><option>Xanh dương</option><option>Nâu</option><option>Đen</option></select></div>
+<div><label>Sở trường</label><select id="specialty"><option>Kata</option><option>Kumite</option><option>Kata và Kumite</option></select></div>
+<div><label>Số điện thoại</label><input id="phone" placeholder="Số điện thoại"></div>
+</div>
+<label>Điểm mạnh</label><textarea id="strength" rows="2" placeholder="Ví dụ: tốc độ, sức mạnh..."></textarea>
+<label>Điểm cần cải thiện</label><textarea id="weakness" rows="2" placeholder="Ví dụ: thể lực, phản xạ..."></textarea>
+<button type="submit">Lưu võ sinh</button>
+</form>
+</section>
+
+<section class="panel">
+<h2>📋 Danh sách võ sinh</h2>
+<input id="search" placeholder="Tìm theo tên võ sinh...">
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>Họ tên</th><th>Giới tính</th><th>Cấp đai</th><th>Sở trường</th><th></th></tr></thead>
+<tbody id="students"></tbody>
+</table>
+</div>
+<p class="small">Chọn một võ sinh để xem thông tin chi tiết.</p>
+</section>
+</main>
+<script>
+let data=JSON.parse(localStorage.getItem("karateStudents")||"[]");
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem("karateStudents",JSON.stringify(data));render()}
+function render(){
+$("total").textContent=data.length;
+$("male").textContent=data.filter(x=>x.gender==="Nam").length;
+$("female").textContent=data.filter(x=>x.gender==="Nữ").length;
+let q=$("search").value.toLowerCase();
+$("students").innerHTML=data.map((s,i)=>({...s,i})).filter(s=>s.name.toLowerCase().includes(q)).map(s=>`
+<tr>
+<td><b>${escapeHTML(s.name)}</b></td>
+<td>${escapeHTML(s.gender)}</td>
+<td><span class="tag">${escapeHTML(s.belt)}</span></td>
+<td>${escapeHTML(s.specialty)}</td>
+<td><button class="delete" onclick="removeStudent(${s.i})">Xóa</button></td>
+</tr>`).join("")||'<tr><td colspan="5" class="empty">Chưa có võ sinh nào</td></tr>';
+}
+function escapeHTML(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("studentForm").addEventListener("submit",e=>{
+e.preventDefault();
+data.push({name:$("name").value,birth:$("birth").value,gender:$("gender").value,belt:$("belt").value,specialty:$("specialty").value,phone:$("phone").value,strength:$("strength").value,weakness:$("weakness").value});
+save();e.target.reset();alert("Đã lưu võ sinh!");
+});
+function removeStudent(i){if(confirm("Bạn có chắc muốn xóa võ sinh này?")){data.splice(i,1);save()}}
+$("search").addEventListener("input",render);
+render();
+</script>
+</body>
+</html>
